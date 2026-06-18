@@ -177,14 +177,25 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fff;color:#111;h
   <div class="land-logo">💬</div>
   <div class="land-title">عارض محادثات واتساب</div>
   <div class="land-sub">اختر مجلد المحادثة المُصدَّرة من واتساب ليُعرض هنا بنفس الشكل</div>
-  <div class="drop-zone" id="dropZone"
-       onclick="document.getElementById('folderInput').click()"
-       ondragover="event.preventDefault();this.classList.add('drag')"
-       ondragleave="this.classList.remove('drag')"
-       ondrop="event.preventDefault();this.classList.remove('drag');document.getElementById('folderInput').click()">
-    <div class="dz-icon">📁</div>
-    <p><strong>اضغط لاختيار المجلد</strong></p>
-    <small>يحتوي على ملف .txt والصور والفيديوهات والمقاطع الصوتية</small>
+  <div id="resumeBox" style="display:none;background:#e8f5e9;border:1px solid #a5d6a7;border-radius:14px;padding:16px 24px;text-align:center;max-width:380px">
+    <div style="font-size:14px;color:#2e7d32;margin-bottom:10px">📂 <strong id="resumeName"></strong></div>
+    <div style="font-size:12px;color:#4caf50;margin-bottom:14px" id="resumeSub"></div>
+    <div style="display:flex;gap:10px;justify-content:center">
+      <button onclick="resumeConversation()" style="background:#00a884;color:#fff;border:none;border-radius:10px;padding:9px 20px;font-size:14px;cursor:pointer;font-family:inherit">▶ استكمال المحادثة</button>
+      <button onclick="document.getElementById('folderInput').click()" style="background:#fff;border:1px solid #ccc;border-radius:10px;padding:9px 16px;font-size:13px;cursor:pointer;font-family:inherit">📁 محادثة جديدة</button>
+    </div>
+    <div style="font-size:11px;color:#888;margin-top:8px">* الوسائط (صور/فيديو/صوت) تحتاج إعادة اختيار المجلد</div>
+  </div>
+  <div id="newBox">
+    <div class="drop-zone" id="dropZone"
+         onclick="document.getElementById('folderInput').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="event.preventDefault();this.classList.remove('drag');document.getElementById('folderInput').click()">
+      <div class="dz-icon">📁</div>
+      <p><strong>اضغط لاختيار المجلد</strong></p>
+      <small>يحتوي على ملف .txt والصور والفيديوهات والمقاطع الصوتية</small>
+    </div>
   </div>
   <input type="file" id="folderInput" webkitdirectory multiple style="display:none" onchange="handleFiles(this.files)">
   <div class="land-note">كيفية التصدير: واتساب ← المحادثة ← المزيد ← تصدير المحادثة ← تضمين الوسائط</div>
@@ -201,6 +212,7 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fff;color:#111;h
     </div>
     <div class="h-controls">
       <span id="reviewBadge" title="عدد الرسائل التي تمت مراجعتها">✅ <span id="reviewCount">0</span> مراجعة</span>
+      <a href="analysis.html" style="background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:5px 10px;font-size:13px;text-decoration:none;white-space:nowrap">📊 تحليل مالي</a>
       <label>أنا:</label>
       <select id="myNameSel" onchange="renderChat()">
         <option value="">اختر اسمك</option>
@@ -216,6 +228,18 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fff;color:#111;h
   </div>
   <div id="msg-area"></div>
   <button id="scroll-btn" class="scroll-btn" onclick="scrollToBottom()" title="اذهب للأسفل">&#8595;</button>
+</div>
+
+<!-- ══════════ PDF VIEWER ══════════ -->
+<div id="pdf-ov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:2500;align-items:center;justify-content:center" onclick="if(event.target===this)closePdf()">
+  <div style="background:#fff;border-radius:14px;width:92vw;height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.4)">
+    <div style="background:#00a884;padding:10px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <span id="pdf-title" style="color:#fff;font-size:14px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <a id="pdf-dl" href="#" download="" style="background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:8px;padding:5px 12px;font-size:13px;text-decoration:none;cursor:pointer;white-space:nowrap">⬇ تحميل</a>
+      <button onclick="closePdf()" style="background:none;border:none;color:#fff;font-size:24px;cursor:pointer;line-height:1;padding:0 4px">✕</button>
+    </div>
+    <iframe id="pdf-frame" src="" style="flex:1;border:none;width:100%"></iframe>
+  </div>
 </div>
 
 <!-- ══════════ LIGHTBOX ══════════ -->
@@ -235,6 +259,38 @@ body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fff;color:#111;h
 'use strict';
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  INDEXEDDB  (persist chat across reloads)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const IDB = {
+  _db: null,
+  open() {
+    if (this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('wa-chat', 1);
+      r.onupgradeneeded = e => e.target.result.createObjectStore('data');
+      r.onsuccess = e => { this._db = e.target.result; res(this._db); };
+      r.onerror   = e => rej(e);
+    });
+  },
+  async get(key) {
+    const db = await this.open();
+    return new Promise(res => {
+      const r = db.transaction('data','readonly').objectStore('data').get(key);
+      r.onsuccess = () => res(r.result ?? null);
+      r.onerror   = () => res(null);
+    });
+  },
+  async set(key, val) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('data','readwrite');
+      tx.objectStore('data').put(val, key);
+      tx.oncomplete = res; tx.onerror = rej;
+    });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //  STATE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 let allMessages  = [];   // parsed messages
@@ -242,6 +298,41 @@ let fileMap      = {};   // filename (lower) -> objectURL
 let searchRes    = [];   // matched .hl elements
 let searchIdx    = -1;
 let reviewed     = new Set(); // indices of reviewed messages
+let savedChatText = null; // raw text saved for analysis page
+
+// ── On page load: check IDB for saved chat ──
+(async () => {
+  try {
+    const name   = await IDB.get('chatName');
+    const text   = await IDB.get('chatText');
+    const revArr = await IDB.get('reviewed');
+    if (name && text) {
+      document.getElementById('resumeName').textContent = name;
+      const msgs = parseWhatsApp(text);
+      document.getElementById('resumeSub').textContent =
+        msgs.length.toLocaleString('ar-SA') + ' رسالة' +
+        (revArr?.length ? ` — ${revArr.length} تمت مراجعتها` : '');
+      document.getElementById('resumeBox').style.display = 'block';
+      document.getElementById('newBox').style.display    = 'none';
+    }
+  } catch(e) {}
+})();
+
+async function resumeConversation() {
+  const name   = await IDB.get('chatName');
+  const text   = await IDB.get('chatText');
+  const revArr = await IDB.get('reviewed');
+  const myN    = await IDB.get('myName');
+  if (!text) return;
+  showProgress('جاري تحميل المحادثة المحفوظة…');
+  await tick();
+  savedChatText = text;
+  allMessages = parseWhatsApp(text);
+  reviewed = new Set(revArr || []);
+  setupChatScreen(name || 'المحادثة', myN || '');
+  hideProgress();
+  scrollToBottom(false);
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //  FILE HANDLING
@@ -297,11 +388,24 @@ async function handleFiles(fileList) {
     .replace(/^_chat$/i, 'المحادثة')
     .trim() || 'المحادثة';
 
+  // save to IDB for persistence + analysis page
+  savedChatText = raw;
+  try {
+    await IDB.set('chatName', fname);
+    await IDB.set('chatText', raw);
+    await IDB.set('reviewed', []);
+  } catch(e) {}
+
+  setupChatScreen(fname, '');
+  hideProgress();
+  scrollToBottom(false);
+}
+
+function setupChatScreen(fname, myNameDefault) {
   document.getElementById('chatName').textContent = fname;
   document.getElementById('chatSub').textContent =
     allMessages.length.toLocaleString('ar-SA') + ' رسالة';
 
-  // populate sender select
   const senders = [...new Set(allMessages.map(m => m.sender).filter(Boolean))];
   const sel = document.getElementById('myNameSel');
   sel.innerHTML = '<option value="">اختر اسمك</option>';
@@ -312,23 +416,20 @@ async function handleFiles(fileList) {
     sel.appendChild(o);
   });
 
-  // auto-select for 2-person chats: pick the sender of the most recent message
-  if (senders.length === 2) {
+  if (myNameDefault && senders.includes(myNameDefault)) {
+    sel.value = myNameDefault;
+  } else if (senders.length === 2) {
     for (let i = allMessages.length - 1; i >= 0; i--) {
       if (allMessages[i].sender) { sel.value = allMessages[i].sender; break; }
     }
   }
 
-  document.getElementById('landing').style.display    = 'none';
+  document.getElementById('landing').style.display     = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
   document.getElementById('searchInput').value = '';
   document.getElementById('srchCount').textContent = '';
 
-  showProgress('جاري رسم المحادثة…');
-  await tick();
   renderChat();
-  hideProgress();
-  scrollToBottom(false);
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -457,6 +558,7 @@ function fmtTime(d){
 
 function renderChat() {
   const myName  = document.getElementById('myNameSel').value;
+  try { if (myName) IDB.set('myName', myName); } catch(e) {}
   const area    = document.getElementById('msg-area');
   const frag    = document.createDocumentFragment();
 
@@ -570,13 +672,15 @@ function buildMedia(filename, fullText) {
 
   if (type === 'doc') {
     const icon = docIcon(ext);
-    return `<a class="doc-card" href="${url}" onclick="event.stopPropagation()" target="_blank">
+    const safeUrl = url.replace(/'/g, "\\'");
+    const safeName = esc(filename).replace(/'/g, "\\'");
+    return `<div class="doc-card" onclick="event.stopPropagation();openDoc('${safeUrl}','${safeName}')">
       <span class="doc-icon">${icon}</span>
       <div class="doc-info">
         <div class="doc-name">${esc(filename)}</div>
-        <div class="doc-ext">${ext}</div>
+        <div class="doc-ext">${ext} — اضغط للفتح</div>
       </div>
-    </a>`;
+    </div>`;
   }
 
   return `<div class="missing">📎 ${esc(filename)}</div>`;
@@ -679,6 +783,23 @@ function scrollToResult(){
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  PDF VIEWER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openDoc(url, filename) {
+  const ov = document.getElementById('pdf-ov');
+  document.getElementById('pdf-title').textContent = filename;
+  document.getElementById('pdf-dl').href     = url;
+  document.getElementById('pdf-dl').download = filename;
+  document.getElementById('pdf-frame').src   = url;
+  ov.style.display = 'flex';
+}
+function closePdf() {
+  document.getElementById('pdf-ov').style.display = 'none';
+  document.getElementById('pdf-frame').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePdf(); closeLightbox(); } });
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //  REVIEW / MARK
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function toggleReview(row) {
@@ -691,6 +812,8 @@ function toggleReview(row) {
     row.classList.add('reviewed');
   }
   updateReviewBadge();
+  // persist reviewed set
+  try { IDB.set('reviewed', Array.from(reviewed)); } catch(e) {}
 }
 
 function updateReviewBadge() {
@@ -713,7 +836,6 @@ function closeLightbox(){
   document.getElementById('lightbox').classList.remove('open');
   document.getElementById('lb-img').src = '';
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 //  SCROLL

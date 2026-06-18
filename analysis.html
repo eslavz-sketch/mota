@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>التحليل المالي</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#111;min-height:100dvh;display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+.header{background:#00a884;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.18);position:sticky;top:0;z-index:100}
+.back-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:6px;line-height:1;opacity:.9;text-decoration:none;display:flex;align-items:center}
+.back-btn:hover{background:rgba(255,255,255,.15);opacity:1}
+.header-title{font-size:17px;font-weight:700;color:#fff;flex:1}
+.header-sub{font-size:12px;color:rgba(255,255,255,.8)}
+
+/* ── MAIN ── */
+main{flex:1;padding:20px 16px;max-width:1100px;width:100%;margin:0 auto}
+
+/* ── UPLOAD SCREEN ── */
+#upload-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:20px;text-align:center;padding:24px}
+.upload-icon{font-size:56px;margin-bottom:4px}
+.upload-title{font-size:22px;font-weight:700;color:#111}
+.upload-sub{font-size:14px;color:#667781;max-width:340px;line-height:1.6}
+.drop-zone{border:2px dashed #ccd3d7;border-radius:18px;padding:36px 60px;cursor:pointer;transition:all .2s;background:#fff;color:#667781;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.drop-zone:hover,.drop-zone.drag{border-color:#00a884;color:#00a884;background:#f0faf7}
+.drop-zone .dz-icon{font-size:40px;margin-bottom:10px}
+.drop-zone p{margin:3px 0}
+.drop-zone small{font-size:12px;color:#aaa;margin-top:6px;display:block}
+
+/* ── ANALYSIS SCREEN ── */
+#analysis-screen{display:none;flex-direction:column;gap:24px}
+
+/* ── SUMMARY CARDS ── */
+.cards-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+@media(max-width:700px){.cards-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:400px){.cards-row{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:14px;padding:18px 16px;box-shadow:0 1px 6px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:6px;border-top:4px solid #00a884}
+.card-label{font-size:12px;color:#667781;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.card-value{font-size:26px;font-weight:700;color:#111;line-height:1.1}
+.card-value.small{font-size:16px}
+.card-sub{font-size:12px;color:#aaa}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-size:16px;font-weight:700;color:#111;display:flex;align-items:center;gap:8px}
+.section-title::before{content:'';width:4px;height:18px;background:#00a884;border-radius:2px;display:block}
+
+/* ── TABLE ── */
+.table-wrap{background:#fff;border-radius:14px;box-shadow:0 1px 6px rgba(0,0,0,.08);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}
+thead tr{background:#f0f2f5}
+th{padding:12px 16px;text-align:right;font-weight:700;color:#555;font-size:13px;border-bottom:1px solid #e9ecef}
+td{padding:11px 16px;border-bottom:1px solid #f0f0f0;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.sender-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-left:8px;flex-shrink:0}
+.td-sender{display:flex;align-items:center}
+.td-name{font-weight:600}
+.td-num{text-align:center;color:#555}
+.td-fin{text-align:center;font-weight:600;color:#00a884}
+.td-amount{text-align:center;font-weight:700;font-size:15px;color:#1a6b4a}
+
+/* ── FINANCIAL MESSAGES LIST ── */
+.fin-list{display:flex;flex-direction:column;gap:10px;max-height:600px;overflow-y:auto;padding-left:4px}
+.fin-list::-webkit-scrollbar{width:5px}
+.fin-list::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+.fin-card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 5px rgba(0,0,0,.07);border-right:4px solid #ccc;transition:box-shadow .15s}
+.fin-card:hover{box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.fin-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
+.fin-sender{font-size:13px;font-weight:700}
+.fin-datetime{font-size:12px;color:#999;white-space:nowrap}
+.fin-text{font-size:14px;line-height:1.6;color:#222;white-space:pre-wrap;word-break:break-word;margin-bottom:8px}
+.fin-text .amount-hl{background:#e8f8f0;color:#1a6b4a;border-radius:3px;padding:0 3px;font-weight:600}
+.fin-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.badge{background:#e8f8f0;color:#1a6b4a;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700;border:1px solid #b2dfc9}
+
+/* ── EXPORT BUTTON ── */
+.export-btn{background:#00a884;color:#fff;border:none;border-radius:10px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:background .15s;display:flex;align-items:center;gap:8px}
+.export-btn:hover{background:#008f70}
+.export-btn:active{background:#00705a}
+
+/* ── EMPTY STATE ── */
+.empty{text-align:center;color:#aaa;padding:40px 20px;font-size:15px}
+
+/* ── PROGRESS ── */
+#progress{position:fixed;inset:0;background:rgba(240,242,245,.88);z-index:1500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#progress.show{display:flex}
+#prog-txt{color:#333;font-size:15px}
+.spinner{width:42px;height:42px;border:3px solid #ddd;border-top-color:#00a884;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a class="back-btn" href="whatsapp.html" title="رجوع">&#8592;</a>
+  <div style="flex:1">
+    <div class="header-title">التحليل المالي</div>
+    <div class="header-sub" id="header-sub"></div>
+  </div>
+</div>
+
+<main>
+  <!-- ══ UPLOAD SCREEN ══ -->
+  <div id="upload-screen">
+    <div class="upload-icon">💰</div>
+    <div class="upload-title">التحليل المالي للمحادثة</div>
+    <div class="upload-sub">لم يُعثر على محادثة محفوظة. اختر ملف .txt المُصدَّر من واتساب لتحليله مباشرة</div>
+    <div class="drop-zone" id="dropZone"
+         onclick="document.getElementById('fileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('drag')"
+         ondragleave="this.classList.remove('drag')"
+         ondrop="handleDrop(event)">
+      <div class="dz-icon">📂</div>
+      <p><strong>اضغط لاختيار ملف .txt</strong></p>
+      <small>ملف المحادثة المُصدَّر من واتساب</small>
+    </div>
+    <input type="file" id="fileInput" accept=".txt" style="display:none" onchange="handleFileInput(this)">
+  </div>
+
+  <!-- ══ ANALYSIS SCREEN ══ -->
+  <div id="analysis-screen">
+
+    <!-- Summary Cards -->
+    <div class="cards-row" id="cards-row"></div>
+
+    <!-- Person Table -->
+    <div>
+      <div class="section-header">
+        <div class="section-title">تحليل حسب الشخص</div>
+      </div>
+      <div class="table-wrap">
+        <table id="persons-table">
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th style="text-align:center">عدد الرسائل</th>
+              <th style="text-align:center">الرسائل المالية</th>
+              <th style="text-align:center">المبالغ المذكورة</th>
+            </tr>
+          </thead>
+          <tbody id="persons-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Financial Messages -->
+    <div>
+      <div class="section-header">
+        <div class="section-title">قائمة الرسائل المالية</div>
+        <button class="export-btn" onclick="exportCSV()">&#8595; تصدير CSV</button>
+      </div>
+      <div class="fin-list" id="fin-list"></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ══ PROGRESS ══ -->
+<div id="progress">
+  <div class="spinner"></div>
+  <div id="prog-txt">جاري التحليل...</div>
+</div>
+
+<script>
+'use strict';
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  IDB HELPER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const IDB = {
+  _db: null,
+  open() {
+    if (this._db) return Promise.resolve(this._db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('wa-chat', 1);
+      r.onupgradeneeded = e => e.target.result.createObjectStore('data');
+      r.onsuccess = e => { this._db = e.target.result; res(this._db); };
+      r.onerror = e => rej(e);
+    });
+  },
+  async get(key) {
+    const db = await this.open();
+    return new Promise(res => {
+      const r = db.transaction('data','readonly').objectStore('data').get(key);
+      r.onsuccess = () => res(r.result ?? null);
+      r.onerror   = () => res(null);
+    });
+  },
+  async set(key, val) {
+    const db = await this.open();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('data','readwrite');
+      tx.objectStore('data').put(val, key);
+      tx.oncomplete = res; tx.onerror = rej;
+    });
+  }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let financialMessages = [];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  WHATSAPP PARSER (copied from whatsapp.html)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function parseWhatsApp(raw) {
+  const text = raw.replace(/^﻿/, '').replace(/[‎‏‪‬‭]/g, '');
+  const lines = text.split('\n');
+  const msgs  = [];
+
+  const RE_BRACKET = /^\[(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})[,،\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]\s*/;
+  const RE_DASH    = /^(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})[,،\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\s*[-–]\s*/;
+
+  let cur = null;
+
+  for (const line of lines) {
+    const m = line.match(RE_BRACKET) || line.match(RE_DASH);
+    if (m) {
+      if (cur) msgs.push(cur);
+      const rest  = line.slice(m[0].length).trim();
+      const colon = rest.indexOf(':');
+      if (colon === -1) {
+        cur = { ts: parseDateTime(m[1], m[2]), sender: null, text: rest, sys: true };
+      } else {
+        cur = {
+          ts:     parseDateTime(m[1], m[2]),
+          sender: rest.slice(0, colon).trim(),
+          text:   rest.slice(colon + 1).trim(),
+          sys:    false,
+        };
+      }
+    } else if (cur) {
+      cur.text += '\n' + line;
+    }
+  }
+  if (cur) msgs.push(cur);
+
+  return msgs.sort((a, b) => a.ts - b.ts);
+}
+
+function parseDateTime(dateStr, timeStr) {
+  const dp = dateStr.split(/[\/\.\-]/).map(Number);
+  if (dp.length !== 3) return new Date();
+  let [p1, p2, p3] = dp;
+  if (p3 < 100) p3 += p3 >= 50 ? 1900 : 2000;
+  let day, month;
+  if (p1 > 12) { day = p1; month = p2; }
+  else if (p2 > 12) { month = p1; day = p2; }
+  else { day = p1; month = p2; }
+
+  const tp = timeStr.replace(/\s*[APap][Mm]\s*$/, '').split(':').map(Number);
+  let h = tp[0] || 0, min = tp[1] || 0, sec = tp[2] || 0;
+  if (/[Pp][Mm]/.test(timeStr) && h !== 12) h += 12;
+  if (/[Aa][Mm]/.test(timeStr) && h === 12) h = 0;
+
+  return new Date(p3, month - 1, day, h, min, sec);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  ARABIC-INDIC NORMALIZER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function normalizeNumerals(str) {
+  return str.replace(/[٠١٢٣٤٥٦٧٨٩]/g, d => d.charCodeAt(0) - 0x0660);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  FINANCIAL DETECTION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const CURRENCY_RE = /ريال|ر\.س|SAR|جنيه|EGP|درهم|AED|دينار|دولار|USD|\$/i;
+const TRANSACTION_RE = /تحويل|حول|استلام|دفع|سداد|ارسل|أرسل|مبلغ|فلوس|نقدي|كاش|بنك|حساب|رصيد|إيداع|ايداع|سحب|دين|قرض/;
+
+function extractAmounts(text) {
+  const normalized = normalizeNumerals(text);
+  // match numbers like 1,500 or 1500 or 1.500 (thousands separator)
+  const numRe = /\b(\d{1,3}(?:[,،]\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)\b/g;
+  const amounts = [];
+  let m;
+  while ((m = numRe.exec(normalized)) !== null) {
+    const cleaned = m[1].replace(/[,،]/g, '');
+    const val = parseFloat(cleaned);
+    if (!isNaN(val) && val >= 10) {
+      amounts.push(val);
+    }
+  }
+  return [...new Set(amounts)];
+}
+
+function isFinancialMessage(msg) {
+  if (msg.sys || !msg.text) return false;
+  const t = msg.text;
+  return CURRENCY_RE.test(t) || TRANSACTION_RE.test(t);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  COLORS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const PALETTE = ['#53bdeb','#f28b82','#aecbfa','#d7a8f0','#81c995','#ffa8b3','#ffd966','#a8d8ea','#ffb347','#b5ead7'];
+const colorCache = {};
+let colorIdx = 0;
+function senderColor(name) {
+  if (!colorCache[name]) colorCache[name] = PALETTE[colorIdx++ % PALETTE.length];
+  return colorCache[name];
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  FORMAT HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function fmtDate(d) {
+  return d.toLocaleDateString('ar-SA', { year:'numeric', month:'2-digit', day:'2-digit' });
+}
+function fmtTime(d) {
+  return d.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit', hour12:true });
+}
+function fmtDateRange(d1, d2) {
+  if (!d1 || !d2) return '—';
+  const s = d1.toLocaleDateString('ar-SA', { year:'numeric', month:'short', day:'numeric' });
+  const e = d2.toLocaleDateString('ar-SA', { year:'numeric', month:'short', day:'numeric' });
+  if (s === e) return s;
+  return s + ' — ' + e;
+}
+function fmtNum(n) {
+  return n.toLocaleString('ar-SA');
+}
+function esc(s) {
+  return (s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  HIGHLIGHT AMOUNTS IN TEXT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function highlightAmounts(text) {
+  const normalized = normalizeNumerals(text);
+  const escaped = esc(normalized);
+  // wrap numbers >= 10 in highlight spans
+  return escaped.replace(/\b(\d{1,3}(?:[,،]\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?)\b/g, (match) => {
+    const val = parseFloat(match.replace(/[,،]/g, ''));
+    if (!isNaN(val) && val >= 10) {
+      return `<span class="amount-hl">${match}</span>`;
+    }
+    return match;
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  ANALYZE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function analyze(allMessages, chatName) {
+  // reset color cache
+  Object.keys(colorCache).forEach(k => delete colorCache[k]);
+  colorIdx = 0;
+
+  const nonSys = allMessages.filter(m => !m.sys && m.sender);
+  const senders = [...new Set(nonSys.map(m => m.sender))];
+
+  // ensure all senders get a color assigned in order
+  senders.forEach(s => senderColor(s));
+
+  // date range
+  const dates = allMessages.map(m => m.ts).filter(Boolean);
+  const firstDate = dates.length ? new Date(Math.min(...dates)) : null;
+  const lastDate  = dates.length ? new Date(Math.max(...dates)) : null;
+
+  // financial messages
+  const finMsgs = allMessages.filter(m => isFinancialMessage(m)).map(m => ({
+    ...m,
+    amounts: extractAmounts(m.text)
+  }));
+
+  financialMessages = finMsgs;
+
+  // per-person stats
+  const personStats = {};
+  senders.forEach(s => {
+    personStats[s] = { total: 0, financial: 0, amountSum: 0 };
+  });
+  nonSys.forEach(m => {
+    if (!personStats[m.sender]) personStats[m.sender] = { total: 0, financial: 0, amountSum: 0 };
+    personStats[m.sender].total++;
+  });
+  finMsgs.forEach(m => {
+    if (!m.sender) return;
+    if (!personStats[m.sender]) personStats[m.sender] = { total: 0, financial: 0, amountSum: 0 };
+    personStats[m.sender].financial++;
+    personStats[m.sender].amountSum += m.amounts.reduce((a, b) => a + b, 0);
+  });
+
+  // ── RENDER SUMMARY CARDS
+  const cardsEl = document.getElementById('cards-row');
+  cardsEl.innerHTML = `
+    <div class="card">
+      <div class="card-label">إجمالي الرسائل</div>
+      <div class="card-value">${fmtNum(nonSys.length)}</div>
+      <div class="card-sub">رسالة</div>
+    </div>
+    <div class="card">
+      <div class="card-label">الرسائل المالية</div>
+      <div class="card-value" style="color:#00a884">${fmtNum(finMsgs.length)}</div>
+      <div class="card-sub">${nonSys.length ? ((finMsgs.length / nonSys.length * 100).toFixed(1) + '% من الإجمالي') : ''}</div>
+    </div>
+    <div class="card">
+      <div class="card-label">الفترة الزمنية</div>
+      <div class="card-value small">${firstDate ? fmtDateRange(firstDate, lastDate) : '—'}</div>
+      <div class="card-sub">&nbsp;</div>
+    </div>
+    <div class="card">
+      <div class="card-label">عدد المشاركين</div>
+      <div class="card-value">${fmtNum(senders.length)}</div>
+      <div class="card-sub">مشارك</div>
+    </div>
+  `;
+
+  // ── RENDER PERSONS TABLE
+  const tbody = document.getElementById('persons-tbody');
+  const sortedSenders = senders.slice().sort((a, b) => personStats[b].financial - personStats[a].financial);
+  tbody.innerHTML = sortedSenders.map(s => {
+    const st = personStats[s];
+    const color = senderColor(s);
+    const amountStr = st.amountSum > 0 ? fmtNum(Math.round(st.amountSum)) : '—';
+    return `<tr>
+      <td>
+        <div class="td-sender">
+          <span class="sender-dot" style="background:${esc(color)}"></span>
+          <span class="td-name">${esc(s)}</span>
+        </div>
+      </td>
+      <td class="td-num">${fmtNum(st.total)}</td>
+      <td class="td-fin">${fmtNum(st.financial)}</td>
+      <td class="td-amount">${amountStr}</td>
+    </tr>`;
+  }).join('');
+
+  if (!sortedSenders.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">لا يوجد بيانات</td></tr>';
+  }
+
+  // ── RENDER FINANCIAL MESSAGES LIST
+  const listEl = document.getElementById('fin-list');
+  if (!finMsgs.length) {
+    listEl.innerHTML = '<div class="empty">لم يُعثر على رسائل مالية في هذه المحادثة</div>';
+  } else {
+    listEl.innerHTML = finMsgs.map(m => {
+      const color = m.sender ? senderColor(m.sender) : '#aaa';
+      const highlightedText = highlightAmounts(m.text);
+      const badgesHtml = m.amounts.length
+        ? m.amounts.map(a => `<span class="badge">${fmtNum(a)}</span>`).join('')
+        : '';
+      return `<div class="fin-card" style="border-right-color:${esc(color)}">
+        <div class="fin-card-header">
+          <span class="fin-sender" style="color:${esc(color)}">${esc(m.sender || 'نظام')}</span>
+          <span class="fin-datetime">${fmtDate(m.ts)} &nbsp; ${fmtTime(m.ts)}</span>
+        </div>
+        <div class="fin-text">${highlightedText}</div>
+        ${badgesHtml ? `<div class="fin-badges">${badgesHtml}</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // Update header subtitle
+  document.getElementById('header-sub').textContent = chatName || '';
+
+  // Show analysis screen
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('analysis-screen').style.display = 'flex';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  EXPORT CSV
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function exportCSV() {
+  if (!financialMessages.length) { alert('لا توجد رسائل مالية للتصدير'); return; }
+
+  const BOM = '﻿';
+  const rows = [['المُرسِل', 'التاريخ', 'الوقت', 'نص الرسالة', 'المبالغ']];
+  financialMessages.forEach(m => {
+    const amounts = m.amounts.join(' | ');
+    rows.push([
+      m.sender || '',
+      fmtDate(m.ts),
+      fmtTime(m.ts),
+      (m.text || '').replace(/"/g, '""'),
+      amounts
+    ]);
+  });
+
+  const csv = BOM + rows.map(r => r.map(c => `"${c}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = 'financial-analysis.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  FILE INPUT HANDLERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function handleFileInput(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  processFile(file);
+}
+
+function handleDrop(event) {
+  event.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  const files = event.dataTransfer.files;
+  const txt = Array.from(files).find(f => f.name.toLowerCase().endsWith('.txt'));
+  if (!txt) { alert('يرجى إسقاط ملف .txt فقط'); return; }
+  processFile(txt);
+}
+
+async function processFile(file) {
+  showProgress('جاري قراءة الملف...');
+  await tick();
+  try {
+    const raw = await file.text();
+    const chatName = file.name.replace(/\.txt$/i, '')
+      .replace(/^whatsapp chat with /i, '')
+      .replace(/^محادثة واتساب مع /i, '')
+      .trim() || 'المحادثة';
+
+    showProgress('جاري تحليل البيانات المالية...');
+    await tick();
+
+    const messages = parseWhatsApp(raw);
+    if (!messages.length) {
+      hideProgress();
+      alert('لم يُعثر على رسائل بالصيغة المتوقعة.\nتأكد أن الملف مصدَّر من واتساب.');
+      return;
+    }
+    analyze(messages, chatName);
+    hideProgress();
+  } catch (e) {
+    hideProgress();
+    alert('حدث خطأ أثناء قراءة الملف: ' + e.message);
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  PROGRESS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function showProgress(msg) {
+  document.getElementById('prog-txt').textContent = msg;
+  document.getElementById('progress').classList.add('show');
+}
+function hideProgress() {
+  document.getElementById('progress').classList.remove('show');
+}
+function tick() { return new Promise(r => setTimeout(r, 30)); }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  INIT — try IndexedDB first
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+(async function init() {
+  showProgress('جاري تحميل البيانات...');
+  try {
+    const [chatText, chatName] = await Promise.all([
+      IDB.get('chatText'),
+      IDB.get('chatName')
+    ]);
+    if (chatText) {
+      showProgress('جاري تحليل البيانات المالية...');
+      await tick();
+      const messages = parseWhatsApp(chatText);
+      if (messages.length) {
+        analyze(messages, chatName || 'المحادثة');
+        hideProgress();
+        return;
+      }
+    }
+  } catch (e) {
+    // IDB not available or failed — fall through to upload screen
+  }
+  hideProgress();
+  // Show upload screen (already visible by default)
+})();
+</script>
+</body>
+</html>
