@@ -375,9 +375,9 @@ function getAttachName(text) {
   // name (file attached)
   m = text.match(/^(.+?)\s*\((?:file attached|ملف مرفق)\)$/i);
   if (m) return m[1].trim();
-  // bare filename on a single line
+  // bare filename (any characters) ending with known media extension
   const t = text.trim();
-  if (/^[\w\s\-\.()]+\.\w{2,5}$/.test(t) && hasMediaExt(t)) return t;
+  if (!t.includes('\n') && /\.\w{2,5}$/.test(t) && hasMediaExt(t)) return t;
   return null;
 }
 
@@ -530,7 +530,7 @@ function buildMedia(filename, fullText) {
 
   if (type === 'doc') {
     const icon = docIcon(ext);
-    return `<a class="doc-card" href="${url}" download="${esc(filename)}" onclick="event.stopPropagation()" target="_blank">
+    return `<a class="doc-card" href="${url}" onclick="event.stopPropagation()" target="_blank">
       <span class="doc-icon">${icon}</span>
       <div class="doc-info">
         <div class="doc-name">${esc(filename)}</div>
