@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عارض محادثات واتساب</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:#fff;color:#111;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+
+/* ── LANDING ── */
+#landing{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100dvh;gap:22px;padding:24px;background:#f0f2f5}
+.land-logo{width:88px;height:88px;background:#00a884;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:0 4px 20px rgba(0,168,132,.3)}
+.land-title{font-size:26px;font-weight:700;color:#111}
+.land-sub{font-size:14px;color:#667781;text-align:center;max-width:340px;line-height:1.6}
+.drop-zone{border:2px dashed #ccd3d7;border-radius:18px;padding:36px 60px;text-align:center;cursor:pointer;transition:all .2s;background:#fff;color:#667781;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.drop-zone:hover,.drop-zone.drag{border-color:#00a884;color:#00a884;background:#f0faf7}
+.drop-zone .dz-icon{font-size:40px;margin-bottom:10px}
+.drop-zone p{margin:2px 0;font-size:15px}
+.drop-zone small{font-size:12px;color:#aaa;margin-top:6px;display:block}
+.land-note{font-size:12px;color:#aaa;max-width:320px;text-align:center}
+
+/* ── CHAT SCREEN ── */
+#chat-screen{display:none;flex-direction:column;height:100dvh}
+
+.chat-header{background:#00a884;padding:8px 14px;display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:56px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.back-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px 8px;border-radius:6px;flex-shrink:0;line-height:1;opacity:.9}
+.back-btn:hover{background:rgba(255,255,255,.15);opacity:1}
+.h-avatar{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.h-info{flex:1;min-width:0}
+.h-name{font-size:15px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-sub{font-size:12px;color:rgba(255,255,255,.8)}
+.h-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.h-controls label{font-size:12px;color:rgba(255,255,255,.85);white-space:nowrap}
+.h-controls select{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 8px;font-size:13px;cursor:pointer;max-width:170px;outline:none}
+.h-controls select option{background:#00a884;color:#fff}
+.h-controls select:focus{border-color:#fff}
+/* reviewed counter badge */
+#reviewBadge{background:rgba(255,255,255,.22);color:#fff;font-size:12px;padding:4px 10px;border-radius:20px;white-space:nowrap;display:none}
+#reviewBadge.show{display:block}
+
+/* search bar */
+.search-bar{background:#f0f2f5;padding:6px 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;border-bottom:1px solid #e9ecef}
+.search-bar input{flex:1;background:#fff;border:1px solid #dde1e4;border-radius:8px;padding:7px 12px;color:#111;font-size:14px;outline:none;font-family:inherit}
+.search-bar input:focus{border-color:#00a884}
+.search-bar input::placeholder{color:#aaa}
+.search-bar .srch-count{font-size:12px;color:#667781;white-space:nowrap}
+.search-bar .srch-nav{background:none;border:none;color:#667781;cursor:pointer;font-size:16px;padding:4px;border-radius:4px}
+.search-bar .srch-nav:hover{background:#e0e0e0}
+.search-bar .srch-nav:disabled{opacity:.3;cursor:default}
+
+/* messages area — classic WA light wallpaper */
+#msg-area{flex:1;overflow-y:auto;padding:12px 8%;background-color:#e5ddd5;scroll-behavior:smooth;position:relative}
+#msg-area::-webkit-scrollbar{width:5px}
+#msg-area::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+#msg-area::before{content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%2300a884' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E")}
+
+/* date separator */
+.date-sep{display:flex;justify-content:center;margin:14px 0 6px;position:relative;z-index:1}
+.date-sep span{background:rgba(255,255,255,.9);color:#667781;font-size:12px;padding:5px 14px;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+
+/* message row */
+.mrow{display:flex;margin-bottom:2px;position:relative;z-index:1}
+.mrow.out{justify-content:flex-end}
+.mrow.in{justify-content:flex-start}
+.mrow.sys{justify-content:center}
+.mrow.gap{margin-top:6px}
+
+/* bubble */
+.bubble{max-width:65%;min-width:70px;padding:6px 9px 4px;border-radius:8px;position:relative;word-break:break-word;box-shadow:0 1px 2px rgba(0,0,0,.13);font-size:14.2px;line-height:1.45;cursor:pointer;transition:filter .15s}
+.bubble:hover{filter:brightness(.97)}
+.mrow.out .bubble{background:#dcf8c6;border-top-right-radius:2px}
+.mrow.in  .bubble{background:#fff;border-top-left-radius:2px}
+.mrow.out.gap .bubble{border-top-right-radius:8px}
+.mrow.in.gap  .bubble{border-top-left-radius:8px}
+
+/* bubble tail */
+.mrow.out.gap .bubble::after{content:'';position:absolute;top:0;right:-8px;border:5px solid transparent;border-top-color:#dcf8c6;border-right:none}
+.mrow.in.gap  .bubble::after{content:'';position:absolute;top:0;left:-8px;border:5px solid transparent;border-top-color:#fff;border-left:none}
+
+/* ── REVIEWED STATE ── */
+.mrow.reviewed .bubble{
+  background:#fff3cd !important;
+  outline:2px solid #ffc107;
+  outline-offset:1px;
+}
+.mrow.reviewed .bubble::after{
+  border-top-color:#fff3cd !important;
+}
+/* reviewed stamp */
+.rev-stamp{
+  display:none;
+  position:absolute;
+  top:-8px;
+  font-size:16px;
+  line-height:1;
+  filter:drop-shadow(0 1px 2px rgba(0,0,0,.2));
+  pointer-events:none;
+  z-index:2;
+}
+.mrow.out .rev-stamp{left:-4px}
+.mrow.in  .rev-stamp{right:-4px}
+.mrow.reviewed .rev-stamp{display:block}
+
+.s-name{font-size:13px;font-weight:600;margin-bottom:3px}
+.msg-txt{color:#111;white-space:pre-wrap;word-break:break-word}
+.msg-txt a{color:#00796b;text-decoration:none}
+.msg-txt a:hover{text-decoration:underline}
+
+/* deleted */
+.msg-deleted{color:#999;font-style:italic;font-size:13px}
+
+.msg-meta{display:flex;align-items:center;justify-content:flex-end;gap:3px;margin-top:2px;height:16px}
+.msg-time{font-size:11px;color:#999}
+
+/* system bubble */
+.sys-bub{background:rgba(255,255,255,.85);color:#667781;font-size:12px;padding:5px 14px;border-radius:8px;text-align:center;max-width:70%;box-shadow:0 1px 1px rgba(0,0,0,.1)}
+
+/* ── MEDIA ── */
+.media-wrap{margin-bottom:4px;border-radius:6px;overflow:hidden;max-width:300px;position:relative}
+.media-wrap img{width:100%;max-height:280px;object-fit:cover;display:block;cursor:pointer;transition:opacity .15s;border-radius:6px}
+.media-wrap img:hover{opacity:.88}
+.media-wrap video{width:100%;max-height:280px;border-radius:6px;display:block;background:#000}
+
+.audio-row{display:flex;align-items:center;gap:10px;padding:4px 2px;min-width:200px}
+.audio-play-btn{width:42px;height:42px;border-radius:50%;background:#00a884;border:none;color:#fff;font-size:20px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:background .15s}
+.audio-play-btn:hover{background:#008f70}
+.audio-player{flex:1}
+.audio-player audio{width:100%;height:36px;border-radius:20px}
+
+.doc-card{display:flex;align-items:center;gap:10px;background:#f0f2f5;border-radius:10px;padding:10px 12px;text-decoration:none;color:#111;max-width:260px;transition:background .15s;border:1px solid #e0e0e0}
+.doc-card:hover{background:#e4e7ea}
+.doc-icon{font-size:30px;flex-shrink:0}
+.doc-info .doc-name{font-size:13px;font-weight:600;word-break:break-all;line-height:1.3}
+.doc-info .doc-ext{font-size:11px;color:#667781;text-transform:uppercase;margin-top:2px}
+.sticker-wrap img{max-width:160px;border-radius:4px}
+
+.missing{color:#aaa;font-size:13px;display:flex;align-items:center;gap:6px;font-style:italic}
+
+/* ── LIGHTBOX ── */
+#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:2000;align-items:center;justify-content:center;cursor:zoom-out}
+#lightbox.open{display:flex}
+#lightbox img{max-width:92vw;max-height:92vh;object-fit:contain;border-radius:4px;box-shadow:0 8px 40px rgba(0,0,0,.6);cursor:default}
+#lb-close{position:absolute;top:14px;right:18px;background:none;border:none;color:#fff;font-size:30px;cursor:pointer;line-height:1;opacity:.8}
+#lb-close:hover{opacity:1}
+#lb-name{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);color:#ccc;font-size:13px;background:rgba(0,0,0,.5);padding:4px 12px;border-radius:20px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── SCROLL BTN ── */
+#scroll-btn{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#00a884;border:none;color:#fff;border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:20}
+#scroll-btn.vis{display:flex}
+
+/* ── PROGRESS ── */
+#progress{position:fixed;inset:0;background:rgba(240,242,245,.88);z-index:1500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#progress.show{display:flex}
+#prog-txt{color:#333;font-size:15px}
+.spinner{width:42px;height:42px;border:3px solid #ddd;border-top-color:#00a884;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── SEARCH HIGHLIGHT ── */
+.hl{background:#ffeb3b;color:#000;border-radius:2px;padding:0 1px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px){
+  #msg-area{padding:8px 4px}
+  .bubble{max-width:88%}
+  .h-controls label{display:none}
+  .h-controls select{max-width:120px}
+  .drop-zone{padding:28px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LANDING ══════════ -->
+<div id="landing">
+  <div class="land-logo">💬</div>
+  <div class="land-title">عارض محادثات واتساب</div>
+  <div class="land-sub">اختر مجلد المحادثة المُصدَّرة من واتساب ليُعرض هنا بنفس الشكل</div>
+  <div class="drop-zone" id="dropZone"
+       onclick="document.getElementById('folderInput').click()"
+       ondragover="event.preventDefault();this.classList.add('drag')"
+       ondragleave="this.classList.remove('drag')"
+       ondrop="event.preventDefault();this.classList.remove('drag');document.getElementById('folderInput').click()">
+    <div class="dz-icon">📁</div>
+    <p><strong>اضغط لاختيار المجلد</strong></p>
+    <small>يحتوي على ملف .txt والصور والفيديوهات والمقاطع الصوتية</small>
+  </div>
+  <input type="file" id="folderInput" webkitdirectory multiple style="display:none" onchange="handleFiles(this.files)">
+  <div class="land-note">كيفية التصدير: واتساب ← المحادثة ← المزيد ← تصدير المحادثة ← تضمين الوسائط</div>
+</div>
+
+<!-- ══════════ CHAT SCREEN ══════════ -->
+<div id="chat-screen">
+  <div class="chat-header">
+    <button class="back-btn" onclick="goBack()">&#8592;</button>
+    <div class="h-avatar">👤</div>
+    <div class="h-info">
+      <div class="h-name" id="chatName">المحادثة</div>
+      <div class="h-sub" id="chatSub">0 رسالة</div>
+    </div>
+    <div class="h-controls">
+      <span id="reviewBadge" title="عدد الرسائل التي تمت مراجعتها">✅ <span id="reviewCount">0</span> مراجعة</span>
+      <label>أنا:</label>
+      <select id="myNameSel" onchange="renderChat()">
+        <option value="">اختر اسمك</option>
+      </select>
+    </div>
+  </div>
+  <!-- search -->
+  <div class="search-bar">
+    <input type="search" id="searchInput" placeholder="ابحث في المحادثة..." oninput="onSearch()" onkeydown="if(event.key==='Enter')nextResult()">
+    <span class="srch-count" id="srchCount"></span>
+    <button class="srch-nav" id="prevBtn" onclick="prevResult()" title="السابق" disabled>&#8593;</button>
+    <button class="srch-nav" id="nextBtn" onclick="nextResult()" title="التالي" disabled>&#8595;</button>
+  </div>
+  <div id="msg-area"></div>
+  <button id="scroll-btn" class="scroll-btn" onclick="scrollToBottom()" title="اذهب للأسفل">&#8595;</button>
+</div>
+
+<!-- ══════════ LIGHTBOX ══════════ -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button id="lb-close" onclick="closeLightbox()">&#10005;</button>
+  <img id="lb-img" src="" alt="" onclick="event.stopPropagation()">
+  <div id="lb-name"></div>
+</div>
+
+<!-- ══════════ PROGRESS ══════════ -->
+<div id="progress">
+  <div class="spinner"></div>
+  <div id="prog-txt">جاري التحميل...</div>
+</div>
+
+<script>
+'use strict';
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let allMessages  = [];   // parsed messages
+let fileMap      = {};   // filename (lower) -> objectURL
+let searchRes    = [];   // matched .hl elements
+let searchIdx    = -1;
+let reviewed     = new Set(); // indices of reviewed messages
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  FILE HANDLING
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+async function handleFiles(fileList) {
+  if (!fileList || !fileList.length) return;
+  showProgress('جاري قراءة الملفات…');
+
+  const files = Array.from(fileList);
+
+  // revoke old object URLs
+  Object.values(fileMap).forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} });
+  fileMap = {};
+
+  // build filename → objectURL map
+  for (const f of files) {
+    const rawName = f.webkitRelativePath ? f.webkitRelativePath.split('/').pop() : f.name;
+    const lo = rawName.toLowerCase();
+    if (!fileMap[lo]) fileMap[lo] = URL.createObjectURL(f);
+    if (!fileMap[rawName]) fileMap[rawName] = URL.createObjectURL(f);
+  }
+
+  // find best chat .txt file
+  const txts = files.filter(f => (f.webkitRelativePath || f.name).toLowerCase().endsWith('.txt'));
+  if (!txts.length) {
+    hideProgress();
+    alert('لم يُعثر على ملف .txt في المجلد المختار.\nتأكد من اختيار مجلد المحادثة كاملاً.');
+    return;
+  }
+
+  // prefer _chat.txt or largest txt
+  const chatFile = txts.find(f => (f.webkitRelativePath || f.name).toLowerCase().includes('_chat'))
+    || txts.reduce((a, b) => b.size > a.size ? b : a);
+
+  showProgress('جاري تحليل المحادثة…');
+  await tick();
+
+  const raw = await chatFile.text();
+  allMessages = parseWhatsApp(raw);
+
+  if (!allMessages.length) {
+    hideProgress();
+    alert('لم يُعثر على رسائل بالصيغة المتوقعة.\nتأكد أن الملف مصدَّر من واتساب.');
+    return;
+  }
+
+  // chat title
+  const fname = (chatFile.webkitRelativePath || chatFile.name)
+    .split('/').pop()
+    .replace(/\.txt$/i, '')
+    .replace(/^whatsapp chat with /i, '')
+    .replace(/^محادثة واتساب مع /i, '')
+    .replace(/^_chat$/i, 'المحادثة')
+    .trim() || 'المحادثة';
+
+  document.getElementById('chatName').textContent = fname;
+  document.getElementById('chatSub').textContent =
+    allMessages.length.toLocaleString('ar-SA') + ' رسالة';
+
+  // populate sender select
+  const senders = [...new Set(allMessages.map(m => m.sender).filter(Boolean))];
+  const sel = document.getElementById('myNameSel');
+  sel.innerHTML = '<option value="">اختر اسمك</option>';
+  senders.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = s.length > 22 ? s.slice(0, 20) + '…' : s;
+    sel.appendChild(o);
+  });
+
+  // auto-select for 2-person chats: pick the sender of the most recent message
+  if (senders.length === 2) {
+    for (let i = allMessages.length - 1; i >= 0; i--) {
+      if (allMessages[i].sender) { sel.value = allMessages[i].sender; break; }
+    }
+  }
+
+  document.getElementById('landing').style.display    = 'none';
+  document.getElementById('chat-screen').style.display = 'flex';
+  document.getElementById('searchInput').value = '';
+  document.getElementById('srchCount').textContent = '';
+
+  showProgress('جاري رسم المحادثة…');
+  await tick();
+  renderChat();
+  hideProgress();
+  scrollToBottom(false);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  PARSER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function parseWhatsApp(raw) {
+  // strip BOM + directional marks
+  const text = raw.replace(/^﻿/, '').replace(/[‎‏‪‬‭]/g, '');
+  const lines = text.split('\n');
+  const msgs  = [];
+
+  // [D/M/YY, H:MM:SS AM] or [DD/MM/YYYY, HH:MM:SS]
+  const RE_BRACKET = /^\[(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})[,،\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\]\s*/;
+  // D/M/YY, H:MM AM - or DD/MM/YYYY, HH:MM -
+  const RE_DASH    = /^(\d{1,2}[\/\.\-]\d{1,2}[\/\.\-]\d{2,4})[,،\s]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[APap][Mm])?)\s*[-–]\s*/;
+
+  let cur = null;
+
+  for (const line of lines) {
+    const m = line.match(RE_BRACKET) || line.match(RE_DASH);
+    if (m) {
+      if (cur) msgs.push(cur);
+      const rest  = line.slice(m[0].length).trim();
+      const colon = rest.indexOf(':');
+      if (colon === -1) {
+        cur = { ts: parseDateTime(m[1], m[2]), sender: null, text: rest, sys: true };
+      } else {
+        cur = {
+          ts:     parseDateTime(m[1], m[2]),
+          sender: rest.slice(0, colon).trim(),
+          text:   rest.slice(colon + 1).trim(),
+          sys:    false,
+        };
+      }
+    } else if (cur) {
+      cur.text += '\n' + line;
+    }
+  }
+  if (cur) msgs.push(cur);
+
+  return msgs.sort((a, b) => a.ts - b.ts);
+}
+
+function parseDateTime(dateStr, timeStr) {
+  const dp = dateStr.split(/[\/\.\-]/).map(Number);
+  if (dp.length !== 3) return new Date();
+  let [p1, p2, p3] = dp;
+  if (p3 < 100) p3 += p3 >= 50 ? 1900 : 2000;
+  let day, month;
+  if (p1 > 12) { day = p1; month = p2; }
+  else if (p2 > 12) { month = p1; day = p2; }
+  else { day = p1; month = p2; }   // assume DD/MM
+
+  const tp = timeStr.replace(/\s*[APap][Mm]\s*$/, '').split(':').map(Number);
+  let h = tp[0] || 0, min = tp[1] || 0, sec = tp[2] || 0;
+  if (/[Pp][Mm]/.test(timeStr) && h !== 12) h += 12;
+  if (/[Aa][Mm]/.test(timeStr) && h === 12) h = 0;
+
+  return new Date(p3, month - 1, day, h, min, sec);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  ATTACHMENT DETECTION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const IMG  = /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|tiff?)$/i;
+const VID  = /\.(mp4|mov|avi|mkv|3gp|webm|flv|wmv|m4v)$/i;
+const AUD  = /\.(mp3|ogg|opus|aac|wav|m4a|flac|oga|caf|amr)$/i;
+const DOC  = /\.(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|zip|rar|7z|apk|csv)$/i;
+const STIK = /\.(webp)$/i;
+
+function getAttachName(text) {
+  if (!text) return null;
+  // <attached: name> — English or Arabic variants
+  let m = text.match(/<(?:attached|المرفق|ملف مرفق|file attached):\s*(.+?)>/i);
+  if (m) return m[1].trim();
+  // name (file attached)
+  m = text.match(/^(.+?)\s*\((?:file attached|ملف مرفق)\)$/i);
+  if (m) return m[1].trim();
+  // bare filename (any characters) ending with known media extension
+  const t = text.trim();
+  if (!t.includes('\n') && /\.\w{2,5}$/.test(t) && hasMediaExt(t)) return t;
+  return null;
+}
+
+function hasMediaExt(n){ return IMG.test(n)||VID.test(n)||AUD.test(n)||DOC.test(n)||STIK.test(n); }
+
+function mediaType(n){
+  if (IMG.test(n))  return 'img';
+  if (VID.test(n))  return 'vid';
+  if (AUD.test(n))  return 'aud';
+  if (DOC.test(n))  return 'doc';
+  return null;
+}
+
+function resolveFile(name) {
+  if (!name) return null;
+  return fileMap[name] || fileMap[name.toLowerCase()] || null;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  RENDER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const COLORS = ['#53bdeb','#f28b82','#aecbfa','#d7a8f0','#81c995','#ffa8b3','#ffd966','#a8d8ea'];
+const colorMap = {};
+let colorIdx = 0;
+function senderColor(name){
+  if (!colorMap[name]) colorMap[name] = COLORS[colorIdx++ % COLORS.length];
+  return colorMap[name];
+}
+
+function sameDay(a, b){ return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate(); }
+
+function fmtDate(d){
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dd    = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff  = Math.round((today - dd) / 86400000);
+  if (diff === 0) return 'اليوم';
+  if (diff === 1) return 'أمس';
+  return d.toLocaleDateString('ar-SA', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+
+function fmtTime(d){
+  return d.toLocaleTimeString('ar-SA', { hour:'2-digit', minute:'2-digit', hour12:true });
+}
+
+function renderChat() {
+  const myName  = document.getElementById('myNameSel').value;
+  const area    = document.getElementById('msg-area');
+  const frag    = document.createDocumentFragment();
+
+  // reset colors
+  Object.keys(colorMap).forEach(k => delete colorMap[k]);
+  colorIdx = 0;
+
+  let prevDate   = null;
+  let prevSender = null;
+
+  for (let i = 0; i < allMessages.length; i++) {
+    const msg = allMessages[i];
+
+    // ── date separator
+    if (!prevDate || !sameDay(prevDate, msg.ts)) {
+      const sep = el('div', 'date-sep');
+      sep.innerHTML = `<span>${fmtDate(msg.ts)}</span>`;
+      frag.appendChild(sep);
+      prevDate   = msg.ts;
+      prevSender = null;
+    }
+
+    // ── system message
+    if (msg.sys) {
+      const row = el('div', 'mrow sys');
+      row.innerHTML = `<div class="sys-bub">${esc(msg.text)}</div>`;
+      frag.appendChild(row);
+      prevSender = null;
+      continue;
+    }
+
+    const isMe   = myName && msg.sender === myName;
+    const isGap  = msg.sender !== prevSender;
+    const row    = el('div', `mrow ${isMe ? 'out' : 'in'}${isGap ? ' gap' : ''}${reviewed.has(i) ? ' reviewed' : ''}`);
+    row.dataset.idx = i;
+    const bubble = el('div', 'bubble');
+    bubble.title  = 'اضغط لتمييز الرسالة كـ "تمت مراجعتها"';
+
+    let html = '';
+
+    // sender name (shown for incoming messages when group or no "me" selected)
+    if (!isMe && isGap && msg.sender) {
+      const color = senderColor(msg.sender);
+      html += `<div class="s-name" style="color:${color}">${esc(msg.sender)}</div>`;
+    }
+
+    // content
+    const attName = getAttachName(msg.text);
+    if (attName) {
+      html += buildMedia(attName, msg.text);
+    } else if (isDeleted(msg.text)) {
+      html += `<div class="msg-deleted">🚫 ${esc(msg.text)}</div>`;
+    } else {
+      html += `<div class="msg-txt">${linkify(esc(msg.text))}</div>`;
+    }
+
+    // time
+    html += `<div class="msg-meta"><span class="msg-time">${fmtTime(msg.ts)}</span></div>`;
+    // reviewed stamp (hidden by default, shown via CSS when .reviewed)
+    html += `<div class="rev-stamp">✅</div>`;
+
+    bubble.innerHTML = html;
+    bubble.addEventListener('click', () => toggleReview(row));
+    row.appendChild(bubble);
+    frag.appendChild(row);
+    prevSender = msg.sender;
+  }
+
+  area.innerHTML = '';
+  area.appendChild(frag);
+  searchRes = []; searchIdx = -1;
+  document.getElementById('srchCount').textContent = '';
+  updateReviewBadge();
+}
+
+function isDeleted(t){
+  return /^(this message was deleted|تم حذف هذه الرسالة|you deleted this message|لقد حذفت هذه الرسالة)\.?$/i.test(t.trim());
+}
+
+function buildMedia(filename, fullText) {
+  const url  = resolveFile(filename);
+  const type = mediaType(filename);
+  const ext  = filename.split('.').pop().toUpperCase();
+
+  if (!url) {
+    // file not loaded but show placeholder
+    if (type === 'img') return `<div class="missing">🖼️ ${esc(filename)}</div>`;
+    if (type === 'vid') return `<div class="missing">🎬 ${esc(filename)}</div>`;
+    if (type === 'aud') return `<div class="missing">🎵 ${esc(filename)}</div>`;
+    return `<div class="missing">📎 ${esc(filename)}</div>`;
+  }
+
+  if (type === 'img') {
+    // webp stickers get smaller display
+    const cls = STIK.test(filename) ? 'sticker-wrap' : 'media-wrap';
+    return `<div class="${cls}"><img src="${url}" alt="${esc(filename)}" loading="lazy"
+      onclick="openLightbox('${url.replace(/'/g,"\\'")}','${esc(filename)}')" title="اضغط للتكبير"></div>`;
+  }
+
+  if (type === 'vid') {
+    return `<div class="media-wrap"><video src="${url}" controls preload="metadata"></video></div>`;
+  }
+
+  if (type === 'aud') {
+    const isVoice = /^PTT-|^AUD-/i.test(filename);
+    return `<div class="audio-row">
+      <div class="audio-play-btn" onclick="toggleAudio(this)">&#9654;</div>
+      <div class="audio-player"><audio src="${url}" preload="none" onended="resetPlay(this)"></audio></div>
+    </div>`;
+  }
+
+  if (type === 'doc') {
+    const icon = docIcon(ext);
+    return `<a class="doc-card" href="${url}" onclick="event.stopPropagation()" target="_blank">
+      <span class="doc-icon">${icon}</span>
+      <div class="doc-info">
+        <div class="doc-name">${esc(filename)}</div>
+        <div class="doc-ext">${ext}</div>
+      </div>
+    </a>`;
+  }
+
+  return `<div class="missing">📎 ${esc(filename)}</div>`;
+}
+
+function docIcon(ext){
+  return {PDF:'📄',DOC:'📝',DOCX:'📝',XLS:'📊',XLSX:'📊',PPT:'📑',PPTX:'📑',ZIP:'🗜️',RAR:'🗜️',APK:'📱',CSV:'📊',TXT:'📃'}[ext] || '📎';
+}
+
+// audio play toggle
+function toggleAudio(btn){
+  const audio = btn.nextElementSibling.querySelector('audio');
+  if (audio.paused){ audio.play(); btn.innerHTML='&#9646;&#9646;'; }
+  else { audio.pause(); btn.innerHTML='&#9654;'; }
+}
+function resetPlay(audio){
+  audio.currentTime = 0;
+  const btn = audio.closest('.audio-row').querySelector('.audio-play-btn');
+  if (btn) btn.innerHTML='&#9654;';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  SEARCH
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let searchTimer = null;
+
+function onSearch(){
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(doSearch, 250);
+}
+
+function doSearch(){
+  const q = document.getElementById('searchInput').value.trim();
+  const area = document.getElementById('msg-area');
+
+  // clear prev highlights
+  area.querySelectorAll('.hl').forEach(h => {
+    h.replaceWith(document.createTextNode(h.textContent));
+  });
+  area.normalize();
+  searchRes = []; searchIdx = -1;
+
+  const countEl = document.getElementById('srchCount');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  if (!q || q.length < 2) {
+    countEl.textContent = '';
+    prevBtn.disabled = true;
+    nextBtn.disabled = true;
+    return;
+  }
+
+  // walk text nodes inside .msg-txt
+  const walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+  const nodes  = [];
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.parentElement.closest('.msg-txt') || n.parentElement.classList.contains('msg-txt')) {
+      nodes.push(n);
+    }
+  }
+
+  const re = new RegExp(escRe(q), 'gi');
+  for (const node of nodes) {
+    const val = node.nodeValue;
+    if (!re.test(val)) continue;
+    re.lastIndex = 0;
+    const parent = node.parentNode;
+    const frag   = document.createDocumentFragment();
+    let last = 0, m;
+    while ((m = re.exec(val)) !== null) {
+      frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+      const mark = document.createElement('mark');
+      mark.className = 'hl';
+      mark.textContent = m[0];
+      frag.appendChild(mark);
+      searchRes.push(mark);
+      last = m.index + m[0].length;
+    }
+    frag.appendChild(document.createTextNode(val.slice(last)));
+    parent.replaceChild(frag, node);
+  }
+
+  const total = searchRes.length;
+  countEl.textContent = total ? `${total} نتيجة` : 'لا نتائج';
+  prevBtn.disabled = total === 0;
+  nextBtn.disabled = total === 0;
+
+  if (total) { searchIdx = 0; scrollToResult(); }
+}
+
+function nextResult(){ if (!searchRes.length) return; searchIdx = (searchIdx + 1) % searchRes.length; scrollToResult(); }
+function prevResult(){ if (!searchRes.length) return; searchIdx = (searchIdx - 1 + searchRes.length) % searchRes.length; scrollToResult(); }
+
+function scrollToResult(){
+  searchRes.forEach((el, i) => el.style.background = i === searchIdx ? '#f0a500' : '#f0e040');
+  searchRes[searchIdx]?.scrollIntoView({ behavior:'smooth', block:'center' });
+  document.getElementById('srchCount').textContent = `${searchIdx + 1} / ${searchRes.length}`;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  REVIEW / MARK
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function toggleReview(row) {
+  const idx = Number(row.dataset.idx);
+  if (reviewed.has(idx)) {
+    reviewed.delete(idx);
+    row.classList.remove('reviewed');
+  } else {
+    reviewed.add(idx);
+    row.classList.add('reviewed');
+  }
+  updateReviewBadge();
+}
+
+function updateReviewBadge() {
+  const badge = document.getElementById('reviewBadge');
+  const count = document.getElementById('reviewCount');
+  const n = reviewed.size;
+  count.textContent = n;
+  badge.classList.toggle('show', n > 0);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  LIGHTBOX
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function openLightbox(src, name){
+  document.getElementById('lb-img').src  = src;
+  document.getElementById('lb-name').textContent = name || '';
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('lb-img').src = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  SCROLL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function scrollToBottom(smooth = true){
+  const a = document.getElementById('msg-area');
+  a.scrollTo({ top: a.scrollHeight, behavior: smooth ? 'smooth' : 'instant' });
+}
+
+document.getElementById('msg-area').addEventListener('scroll', function(){
+  const btn = document.getElementById('scroll-btn');
+  btn.classList.toggle('vis', this.scrollHeight - this.scrollTop - this.clientHeight > 300);
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  NAVIGATION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function goBack(){
+  document.getElementById('chat-screen').style.display = 'none';
+  document.getElementById('landing').style.display     = 'flex';
+  document.getElementById('msg-area').innerHTML = '';
+  allMessages = [];
+  Object.values(fileMap).forEach(u => { try { URL.revokeObjectURL(u); } catch(e){} });
+  fileMap = {};
+  document.getElementById('folderInput').value = '';
+  reviewed.clear();
+  updateReviewBadge();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  PROGRESS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function showProgress(msg){ document.getElementById('prog-txt').textContent = msg; document.getElementById('progress').classList.add('show'); }
+function hideProgress(){ document.getElementById('progress').classList.remove('show'); }
+function tick(){ return new Promise(r => setTimeout(r, 30)); }
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  UTILITIES
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function linkify(s){ return s.replace(/(https?:\/\/[^\s<>"]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function el(tag, cls){ const e = document.createElement(tag); e.className = cls; return e; }
+</script>
+</body>
+</html>
